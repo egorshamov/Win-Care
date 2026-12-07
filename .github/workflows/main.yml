@@ -1,0 +1,28 @@
+name: build-wincare
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Unzip
+        run: Expand-Archive -Path WinCareUltimate.zip -DestinationPath .
+      - name: Publish
+        working-directory: WinCareUltimate
+        run: dotnet publish WinCare/WinCare.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - name: Installer
+        working-directory: WinCareUltimate
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\WinCareUltimate.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinCareUltimate
+          path: |
+            WinCareUltimate/out/WinCareUltimate.exe
+            WinCareUltimate/installer-out/WinCareUltimate-Setup.exe
